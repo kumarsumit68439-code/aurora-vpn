@@ -108,11 +108,13 @@ class _SettingsState extends State<Settings> {
   }
 
   Future<void> upload(App a) async {
-    final r = await FilePicker.pickFiles(withData: true);
-    final f = r?.files.single;
-    if (f?.bytes == null) return;
-    if (f!.name.endsWith('.conf') || f.name.endsWith('.ovpn')) {
-      a.import(f.name, String.fromCharCodes(f.bytes!));
+    final files = await FilePicker.pickFiles();
+    if (files.isEmpty) return;
+    final f = files.single;
+    final bytes = f.bytes ?? (f.path != null ? await File(f.path!).readAsBytes() : null);
+    if (bytes == null) return;
+    if (f.name.endsWith('.conf') || f.name.endsWith('.ovpn')) {
+      a.import(f.name, String.fromCharCodes(bytes));
       _msg('Imported ${f.name}! Check Servers tab.');
     }
   }
@@ -152,7 +154,7 @@ class _SettingsState extends State<Settings> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      _isPro ? 'PREMIUM PRO UNLOCKED ( Days Left)' : 'FREE TRIAL ACTIVE ( Days Left)',
+                      _isPro ? 'PREMIUM PRO UNLOCKED ($_daysLeft Days Left)' : 'FREE TRIAL ACTIVE ($_daysLeft Days Left)',
                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                     ),
                   ),
@@ -167,7 +169,7 @@ class _SettingsState extends State<Settings> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF6D4AFF).withOpacity(0.15),
+                    color: const Color(0xFF6D4AFF).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
