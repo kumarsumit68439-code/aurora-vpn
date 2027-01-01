@@ -11,6 +11,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/app.dart';
 
 const String kVerifiedRepoUrl = 'https://github.com/kumarsumit68439-code/aurora-vpn';
+const String kGithubAccountUrl = 'https://github.com';
+const String kGithubUsername = '@kumarsumit68439-code';
+const String kSupportWhatsApp = '+91 7742936593';
 const String kFirebaseDbUrl = 'https://apna-firebase-project-idfirebaseio.com';
 const String kVoucherWebUrl = 'https://apna-firebase-project-id.web.app';
 
@@ -89,6 +92,11 @@ class _SettingsState extends State<Settings> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
+  void _copy(String label, String value) {
+    Clipboard.setData(ClipboardData(text: value));
+    _msg('$label copied: $value');
+  }
+
   Future<void> upload(App a) async {
     final r = await FilePicker.platform.pickFiles(withData: true);
     final f = r?.files.single;
@@ -151,10 +159,7 @@ class _SettingsState extends State<Settings> {
                   ),
                   const SizedBox(width: 8),
                   OutlinedButton(
-                    onPressed: () {
-                      Clipboard.setData(const ClipboardData(text: kVoucherWebUrl));
-                      _msg('Voucher Website link copied! Open in browser.');
-                    },
+                    onPressed: () => _copy('Voucher Portal URL', kVoucherWebUrl),
                     child: const Text('Get Voucher'),
                   ),
                 ],
@@ -207,28 +212,45 @@ class _SettingsState extends State<Settings> {
                 children: [
                   Icon(Icons.verified, color: Colors.greenAccent, size: 20),
                   SizedBox(width: 8),
-                  Text('Aurora VPN • Verified Build', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('Contact Support & Developer Info', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 ],
               ),
-              const SizedBox(height: 6),
-              const Text('Portal: https://apna-firebase-project-id.web.app', style: TextStyle(fontSize: 12, color: Colors.grey)),
-              const SizedBox(height: 4),
-              InkWell(
-                onTap: () {
-                  Clipboard.setData(const ClipboardData(text: kVerifiedRepoUrl));
-                  _msg('GitHub Repository link copied!');
-                },
-                child: Row(
-                  children: [
-                    const Icon(Icons.link, size: 16, color: Color(0xFF6D4AFF)),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(kVerifiedRepoUrl,
-                        style: const TextStyle(color: Color(0xFF6D4AFF), decoration: TextDecoration.underline, fontSize: 13)),
-                    ),
-                    const Icon(Icons.copy, size: 16),
-                  ],
-                ),
+              const SizedBox(height: 10),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: const Icon(Icons.chat, color: Colors.green),
+                title: const Text('WhatsApp Support'),
+                subtitle: const Text(kSupportWhatsApp),
+                trailing: const Icon(Icons.copy, size: 18),
+                onTap: () => _copy('WhatsApp Support Number', '7742936593'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: const Icon(Icons.person, color: Color(0xFF6D4AFF)),
+                title: const Text('GitHub Account'),
+                subtitle: const Text('kumarsumit68439-code (https://github.com)'),
+                trailing: const Icon(Icons.copy, size: 18),
+                onTap: () => _copy('GitHub Account', kGithubAccountUrl),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: const Icon(Icons.code, color: Color(0xFF00F5D4)),
+                title: const Text('Verified Source Repository'),
+                subtitle: const Text(kVerifiedRepoUrl),
+                trailing: const Icon(Icons.copy, size: 18),
+                onTap: () => _copy('GitHub Repository', kVerifiedRepoUrl),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: const Icon(Icons.public, color: Colors.amber),
+                title: const Text('Voucher & Download Website'),
+                subtitle: const Text(kVoucherWebUrl),
+                trailing: const Icon(Icons.copy, size: 18),
+                onTap: () => _copy('Voucher Website', kVoucherWebUrl),
               ),
             ],
           ),
