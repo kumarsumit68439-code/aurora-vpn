@@ -111,7 +111,7 @@ class _SettingsState extends State<Settings> {
     final files = await FilePicker.pickFiles();
     if (files.isEmpty) return;
     final f = files.single;
-    final bytes = f.bytes ?? (f.path != null ? await File(f.path!).readAsBytes() : null);
+    final bytes = f.path != null ? await File(f.path!).readAsBytes() : null;
     if (bytes == null) return;
     if (f.name.endsWith('.conf') || f.name.endsWith('.ovpn')) {
       a.import(f.name, String.fromCharCodes(bytes));
