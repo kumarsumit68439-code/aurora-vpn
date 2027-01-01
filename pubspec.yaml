@@ -7,7 +7,7 @@ dependencies:
   provider: ^6.1.2
   shared_preferences: ^2.3.0
   http: ^1.2.0
-  file_picker: ^8.1.0
+  file_picker: any
   android_intent_plus: ^5.2.0
   installed_apps: any
   openvpn_flutter: ^1.3.4
