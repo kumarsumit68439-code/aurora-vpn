@@ -14,7 +14,7 @@ import '../providers/app.dart';
 const String kVerifiedRepoUrl = 'https://github.com/kumarsumit68439-code/aurora-vpn';
 const String kGithubAccountUrl = 'https://github.com';
 const String kSupportWhatsApp = '+91 7742936593';
-const String kFirebaseDbUrl = 'https://aurora-vpn-12318firebaseio.com';
+const String kFirebaseDbUrl = 'https://firebasedatabase.app';
 const String kVoucherWebUrl = 'https://aurora-vpn-12318.web.app';
 
 class Settings extends StatefulWidget {
