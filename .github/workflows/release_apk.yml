@@ -1,48 +1,52 @@
 name: Build & Release Aurora VPN APK
-
 on:
   push:
     branches: [ main ]
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   build-release:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-
-      - name: Generate Android Platform Files
-        run: flutter create .
-
-      - name: Inject VPN Permissions in AndroidManifest
+      - name: Generate Android Files
         run: |
-          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"\/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
-
-      - name: Get Dependencies & Build APK
+          flutter create --org com.example --project-name auroravpn .
+          sed -i 's/name: auroravpn/name: aurora_vpn/' pubspec.yaml
+      - name: Configure Icon & App Name
         run: |
+          flutter pub add dev:flutter_launcher_icons
+          printf "flutter_launcher_icons:\n  android: true\n  ios: false\n  image_path: 'app_icon.png'\n  adaptive_icon_background: '#0A0A0F'\n  adaptive_icon_foreground: 'app_icon.png'\n" > flutter_launcher_icons.yaml
           flutter pub get
+          dart run flutter_launcher_icons
+          sed -i 's/android:label="auroravpn"/android:label="Aurora VPN"/g' android/app/src/main/AndroidManifest.xml
+      - name: Apply VPN Patches
+        run: |
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>\n    <application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|</application>|    <meta-data android:name="com.aurora.vpn.VERIFIED_REPO" android:value="https://github.com/kumarsumit68439-code/aurora-vpn" />\n    </application>|' android/app/src/main/AndroidManifest.xml
+          if [ -f android/app/build.gradle.kts ]; then
+            sed -i 's/android {/android {\n    packaging { jniLibs { useLegacyPackaging = true } }/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            sed -i 's/android {/android {\n    packagingOptions { jniLibs { useLegacyPackaging = true } }/' android/app/build.gradle
+          fi
+          MAIN_KT=$(find android/app/src/main/kotlin -name "MainActivity.kt")
+          printf 'package com.example.auroravpn\nimport android.content.Intent\nimport io.flutter.embedding.android.FlutterActivity\nimport id.laskarmedia.openvpn_flutter.OpenVPNFlutterPlugin\nclass MainActivity: FlutterActivity() {\n  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {\n    OpenVPNFlutterPlugin.connectWhileGranted(requestCode == 24 && resultCode == RESULT_OK)\n    super.onActivityResult(requestCode, resultCode, data)\n  }\n}\n' > "$MAIN_KT"
+      - name: Build APK
+        run: |
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk AuroraVPN-v1.0.apk
-
-      - name: Publish APK to GitHub Releases
+          cp build/app/outputs/flutter-apk/app-release.apk AuroraVPN-Verified-v1.0.apk
+      - name: Release APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-${{ github.run_number }}
-          name: Aurora VPN Release v1.0.${{ github.run_number }}
-          files: AuroraVPN-v1.0.apk
-          generate_release_notes: true
+          tag_name: v1.0.${{ github.run_number }}
+          name: Aurora VPN v1.0.${{ github.run_number }} (Verified)
+          body: "Verified Release • Source: https://github.com/kumarsumit68439-code/aurora-vpn"
+          files: AuroraVPN-Verified-v1.0.apk
