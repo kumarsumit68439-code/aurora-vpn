@@ -108,7 +108,7 @@ class _SettingsState extends State<Settings> {
   }
 
   Future<void> upload(App a) async {
-    final r = await FilePicker.platform.pickFiles(withData: true);
+    final r = await FilePicker.pickFiles(withData: true);
     final f = r?.files.single;
     if (f?.bytes == null) return;
     if (f!.name.endsWith('.conf') || f.name.endsWith('.ovpn')) {
