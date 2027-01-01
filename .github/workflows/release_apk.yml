@@ -27,7 +27,7 @@ jobs:
             cp app_icon.png "$dir/ic_launcher.png"
           done
           sed -i 's/android:label="auroravpn"/android:label="Aurora VPN"/g' android/app/src/main/AndroidManifest.xml
-      - name: Apply VPN Patches
+      - name: Apply VPN & Plugin SDK Patches
         run: |
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>\n    <application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
           sed -i 's|</application>|    <meta-data android:name="com.aurora.vpn.VERIFIED_REPO" android:value="https://github.com/kumarsumit68439-code/aurora-vpn" />\n    </application>|' android/app/src/main/AndroidManifest.xml
@@ -36,9 +36,10 @@ jobs:
           fi
           MAIN_KT=$(find android/app/src/main/kotlin -name "MainActivity.kt")
           printf 'package com.example.auroravpn\nimport android.content.Intent\nimport io.flutter.embedding.android.FlutterActivity\nimport id.laskarmedia.openvpn_flutter.OpenVPNFlutterPlugin\nclass MainActivity: FlutterActivity() {\n  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {\n    OpenVPNFlutterPlugin.connectWhileGranted(requestCode == 24 && resultCode == RESULT_OK)\n    super.onActivityResult(requestCode, resultCode, data)\n  }\n}\n' > "$MAIN_KT"
+          flutter pub get
+          find /home/runner/.pub-cache -name "build.gradle" -path "*wireguard_flutter*" -exec sed -i 's/compileSdkVersion 31/compileSdkVersion 36/g' {} +
       - name: Build APK
         run: |
-          flutter pub get
           flutter build apk --release
           cp build/app/outputs/flutter-apk/app-release.apk AuroraVPN-Verified-v1.0.apk
       - name: Release APK
@@ -46,5 +47,5 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Aurora VPN v1.0.${{ github.run_number }} (Verified)
-          body: "Verified Release • Portal: https://aurora-vpn-12318.web.app • Source: https://github.com/kumarsumit68439-code/aurora-vpn"
+          body: "Verified Release • Portal: https://web.app • Source: https://github.com/kumarsumit68439-code/aurora-vpn"
           files: AuroraVPN-Verified-v1.0.apk
