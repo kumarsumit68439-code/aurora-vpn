@@ -27,15 +27,12 @@ jobs:
             cp app_icon.png "$dir/ic_launcher.png"
           done
           sed -i 's/android:label="auroravpn"/android:label="Aurora VPN"/g' android/app/src/main/AndroidManifest.xml
-      - name: Apply VPN & compileSdk 36 Patches
+      - name: Apply VPN Patches
         run: |
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>\n    <application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
           sed -i 's|</application>|    <meta-data android:name="com.aurora.vpn.VERIFIED_REPO" android:value="https://github.com/kumarsumit68439-code/aurora-vpn" />\n    </application>|' android/app/src/main/AndroidManifest.xml
           if [ -f android/app/build.gradle.kts ]; then
             sed -i 's/android {/android {\n    packaging { jniLibs { useLegacyPackaging = true } }/' android/app/build.gradle.kts
-          fi
-          if [ -f android/build.gradle.kts ]; then
-            printf '\nsubprojects {\n    afterEvaluate {\n        if (project.hasProperty("android")) {\n            extensions.configure<com.android.build.gradle.BaseExtension>("android") {\n                compileSdkVersion(36)\n            }\n        }\n    }\n}\n' >> android/build.gradle.kts
           fi
           MAIN_KT=$(find android/app/src/main/kotlin -name "MainActivity.kt")
           printf 'package com.example.auroravpn\nimport android.content.Intent\nimport io.flutter.embedding.android.FlutterActivity\nimport id.laskarmedia.openvpn_flutter.OpenVPNFlutterPlugin\nclass MainActivity: FlutterActivity() {\n  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {\n    OpenVPNFlutterPlugin.connectWhileGranted(requestCode == 24 && resultCode == RESULT_OK)\n    super.onActivityResult(requestCode, resultCode, data)\n  }\n}\n' > "$MAIN_KT"
@@ -49,5 +46,5 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Aurora VPN v1.0.${{ github.run_number }} (Verified)
-          body: "Verified Release • Portal: https://aurora-vpn-pro.web.app • Source: https://github.com/kumarsumit68439-code/aurora-vpn"
+          body: "Verified Release • Portal: https://aurora-vpn-12318.web.app • Source: https://github.com/kumarsumit68439-code/aurora-vpn"
           files: AuroraVPN-Verified-v1.0.apk

@@ -13,10 +13,9 @@ import '../providers/app.dart';
 
 const String kVerifiedRepoUrl = 'https://github.com/kumarsumit68439-code/aurora-vpn';
 const String kGithubAccountUrl = 'https://github.com';
-const String kGithubUsername = '@kumarsumit68439-code';
 const String kSupportWhatsApp = '+91 7742936593';
-const String kFirebaseDbUrl = 'https://apna-firebase-project-idfirebaseio.com';
-const String kVoucherWebUrl = 'https://apna-firebase-project-id.web.app';
+const String kFirebaseDbUrl = 'https://aurora-vpn-12318firebaseio.com';
+const String kVoucherWebUrl = 'https://aurora-vpn-12318.web.app';
 
 class Settings extends StatefulWidget {
   const Settings({super.key});
@@ -136,7 +135,6 @@ class _SettingsState extends State<Settings> {
   Widget build(BuildContext context) {
     final a = context.watch<App>();
     return ListView(padding: const EdgeInsets.all(16), children: [
-      // 1. Premium Plan & Firebase Voucher Portal Card
       Card(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
@@ -224,8 +222,6 @@ class _SettingsState extends State<Settings> {
         ),
       ),
       const SizedBox(height: 16),
-
-      // 2. Theme & Protocol Controls
       const Text('Theme', style: TextStyle(fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       SegmentedButton<int>(segments: const [
@@ -259,8 +255,6 @@ class _SettingsState extends State<Settings> {
           leading: const Icon(Icons.upload_file),
           onTap: () => upload(a)),
       const Divider(height: 32),
-
-      // 3. Contact Support & GitHub Info Card
       Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
