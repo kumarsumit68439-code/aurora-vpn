@@ -27,7 +27,7 @@ class Settings extends StatelessWidget {
   }
 
   Future<void> split(BuildContext context, App a) async {
-    final apps = await InstalledApps.getInstalledApps(true, false);
+    final apps = await InstalledApps.getInstalledApps(excludeSystemApps: true, withIcon: false);
     if (!context.mounted) return;
     final chosen = {...a.excluded};
     await showModalBottomSheet(context: context, builder: (_) => StatefulBuilder(
