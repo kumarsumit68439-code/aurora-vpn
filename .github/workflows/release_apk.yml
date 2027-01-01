@@ -21,12 +21,11 @@ jobs:
         run: |
           flutter create --org com.example --project-name auroravpn .
           sed -i 's/name: auroravpn/name: aurora_vpn/' pubspec.yaml
-      - name: Configure Icon & App Name
+      - name: Apply Custom Icon & App Name
         run: |
-          flutter pub add dev:flutter_launcher_icons
-          printf "flutter_launcher_icons:\n  android: true\n  ios: false\n  image_path: 'app_icon.png'\n  adaptive_icon_background: '#0A0A0F'\n  adaptive_icon_foreground: 'app_icon.png'\n" > flutter_launcher_icons.yaml
-          flutter pub get
-          dart run flutter_launcher_icons
+          for dir in android/app/src/main/res/mipmap-*; do
+            cp app_icon.png "$dir/ic_launcher.png"
+          done
           sed -i 's/android:label="auroravpn"/android:label="Aurora VPN"/g' android/app/src/main/AndroidManifest.xml
       - name: Apply VPN Patches
         run: |
@@ -41,6 +40,7 @@ jobs:
           printf 'package com.example.auroravpn\nimport android.content.Intent\nimport io.flutter.embedding.android.FlutterActivity\nimport id.laskarmedia.openvpn_flutter.OpenVPNFlutterPlugin\nclass MainActivity: FlutterActivity() {\n  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {\n    OpenVPNFlutterPlugin.connectWhileGranted(requestCode == 24 && resultCode == RESULT_OK)\n    super.onActivityResult(requestCode, resultCode, data)\n  }\n}\n' > "$MAIN_KT"
       - name: Build APK
         run: |
+          flutter pub get
           flutter build apk --release
           cp build/app/outputs/flutter-apk/app-release.apk AuroraVPN-Verified-v1.0.apk
       - name: Release APK
