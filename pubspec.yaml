@@ -7,6 +7,7 @@ dependencies:
   provider: ^6.1.2
   shared_preferences: ^2.3.0
   http: ^1.2.0
+  url_launcher: ^6.3.0
   file_picker: any
   android_intent_plus: ^5.2.0
   installed_apps: any

@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:installed_apps/installed_apps.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../providers/app.dart';
 
 const String kVerifiedRepoUrl = 'https://github.com/kumarsumit68439-code/aurora-vpn';
@@ -57,9 +58,19 @@ class _SettingsState extends State<Settings> {
     }
   }
 
+  Future<void> _openUrl(String rawUrl) async {
+    final uri = Uri.parse(rawUrl);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      _copy('Link', rawUrl);
+    }
+  }
+
   Future<void> _redeem() async {
     final code = _codeCtrl.text.trim().toUpperCase();
-    if (code.isEmpty) return;
+    if (code.isEmpty) {
+      _msg('Please enter a voucher code from the website.');
+      return;
+    }
     setState(() => _loading = true);
     try {
       final url = Uri.parse('$kFirebaseDbUrl/vouchers/$code.json');
@@ -67,9 +78,9 @@ class _SettingsState extends State<Settings> {
       if (res.statusCode == 200 && res.body != 'null') {
         final data = jsonDecode(res.body);
         if (data['used'] == true) {
-          _msg('⚠️ Voucher already used!');
+          _msg('⚠️ This voucher has already been claimed!');
         } else {
-          await http.patch(url, body: jsonEncode({'used': true}));
+          await http.patch(url, body: jsonEncode({'used': true, 'redeemedAt': DateTime.now().toIso8601String()}));
           final prefs = await SharedPreferences.getInstance();
           final now = DateTime.now().millisecondsSinceEpoch;
           final cur = prefs.getInt('pro_until') ?? now;
@@ -77,10 +88,10 @@ class _SettingsState extends State<Settings> {
           await prefs.setInt('pro_until', base + (30 * 86400000));
           _codeCtrl.clear();
           await _loadPlan();
-          _msg('🎉 Pro Plan Activated for 30 Days!');
+          _msg('🎉 Premium Pro Plan Unlocked for 30 Days!');
         }
       } else {
-        _msg('❌ Invalid voucher code.');
+        _msg('❌ Invalid voucher code. Claim a fresh one from the website.');
       }
     } catch (_) {
       _msg('⚠️ Network error verifying voucher.');
@@ -125,42 +136,86 @@ class _SettingsState extends State<Settings> {
   Widget build(BuildContext context) {
     final a = context.watch<App>();
     return ListView(padding: const EdgeInsets.all(16), children: [
+      // 1. Premium Plan & Firebase Voucher Portal Card
       Card(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: _isPro ? Colors.amber : const Color(0xFF6D4AFF), width: 1.5),
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(_isPro ? Icons.workspace_premium : Icons.timer, color: Colors.amber),
+                  Icon(_isPro ? Icons.workspace_premium : Icons.bolt,
+                      color: _isPro ? Colors.amber : const Color(0xFF00F5D4)),
                   const SizedBox(width: 8),
-                  Text(_isPro ? 'PRO PLAN ACTIVE ( Days Left)' : '30-DAY FREE TRIAL ( Days Left)',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Expanded(
+                    child: Text(
+                      _isPro ? 'PREMIUM PRO UNLOCKED ( Days Left)' : 'FREE TRIAL ACTIVE ( Days Left)',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
+              const Text('Claim your free/₹1 Pro voucher from our official portal:',
+                  style: TextStyle(fontSize: 12, color: Colors.grey)),
+              const SizedBox(height: 6),
+              InkWell(
+                onTap: () => _openUrl(kVoucherWebUrl),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF6D4AFF).withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.language, size: 18, color: Color(0xFF00F5D4)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          kVoucherWebUrl,
+                          style: const TextStyle(
+                            color: Color(0xFF00F5D4),
+                            fontWeight: FontWeight.w600,
+                            decoration: TextDecoration.underline,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      const Icon(Icons.open_in_new, size: 16, color: Color(0xFF00F5D4)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               TextField(
                 controller: _codeCtrl,
                 decoration: const InputDecoration(
-                  hintText: 'Enter Voucher (e.g. AURORA-PRO-123456)',
+                  hintText: 'Paste Voucher Code (AURORA-PRO-XXXXXX)',
                   border: OutlineInputBorder(),
                   isDense: true,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
-                    child: FilledButton(
+                    child: FilledButton.icon(
                       onPressed: _loading ? null : _redeem,
-                      child: Text(_loading ? 'Verifying...' : 'Redeem Voucher'),
+                      icon: const Icon(Icons.lock_open, size: 18),
+                      label: Text(_loading ? 'Unlocking...' : 'Unlock Pro Plan'),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  OutlinedButton(
-                    onPressed: () => _copy('Voucher Portal URL', kVoucherWebUrl),
-                    child: const Text('Get Voucher'),
+                  OutlinedButton.icon(
+                    onPressed: () => _openUrl(kVoucherWebUrl),
+                    icon: const Icon(Icons.redeem, size: 18),
+                    label: const Text('Claim Voucher'),
                   ),
                 ],
               ),
@@ -169,6 +224,8 @@ class _SettingsState extends State<Settings> {
         ),
       ),
       const SizedBox(height: 16),
+
+      // 2. Theme & Protocol Controls
       const Text('Theme', style: TextStyle(fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
       SegmentedButton<int>(segments: const [
@@ -202,6 +259,8 @@ class _SettingsState extends State<Settings> {
           leading: const Icon(Icons.upload_file),
           onTap: () => upload(a)),
       const Divider(height: 32),
+
+      // 3. Contact Support & GitHub Info Card
       Card(
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -222,8 +281,8 @@ class _SettingsState extends State<Settings> {
                 leading: const Icon(Icons.chat, color: Colors.green),
                 title: const Text('WhatsApp Support'),
                 subtitle: const Text(kSupportWhatsApp),
-                trailing: const Icon(Icons.copy, size: 18),
-                onTap: () => _copy('WhatsApp Support Number', '7742936593'),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: () => _openUrl('https://wa.me'),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -231,8 +290,8 @@ class _SettingsState extends State<Settings> {
                 leading: const Icon(Icons.person, color: Color(0xFF6D4AFF)),
                 title: const Text('GitHub Account'),
                 subtitle: const Text('kumarsumit68439-code (https://github.com)'),
-                trailing: const Icon(Icons.copy, size: 18),
-                onTap: () => _copy('GitHub Account', kGithubAccountUrl),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: () => _openUrl(kGithubAccountUrl),
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -240,17 +299,8 @@ class _SettingsState extends State<Settings> {
                 leading: const Icon(Icons.code, color: Color(0xFF00F5D4)),
                 title: const Text('Verified Source Repository'),
                 subtitle: const Text(kVerifiedRepoUrl),
-                trailing: const Icon(Icons.copy, size: 18),
-                onTap: () => _copy('GitHub Repository', kVerifiedRepoUrl),
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                leading: const Icon(Icons.public, color: Colors.amber),
-                title: const Text('Voucher & Download Website'),
-                subtitle: const Text(kVoucherWebUrl),
-                trailing: const Icon(Icons.copy, size: 18),
-                onTap: () => _copy('Voucher Website', kVoucherWebUrl),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: () => _openUrl(kVerifiedRepoUrl),
               ),
             ],
           ),
